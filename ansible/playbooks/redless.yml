@@ -4,7 +4,7 @@
   vars:
     redless_state: present
     redless_source: https://github.com/azwarners/Redless.git
-    redless_ref: 173171cc5018d1b2c3648780cc0f87ebce4bd588
-    redless_version: source-173171c
+    redless_ref: e2c255a7a0e4317d0fa4ba4c4c0113bdcfea8526
+    redless_version: source-e2c255a
   roles:
     - redless

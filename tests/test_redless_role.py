@@ -12,7 +12,7 @@ def test_redless_is_a_pinned_default_bundle_component():
     assert "- redless" in playbook
     assert "- import_playbook: redless.yml" in default_playbook
     assert "redless" in preset["applications"]
-    assert "173171cc5018d1b2c3648780cc0f87ebce4bd588" in playbook
+    assert "e2c255a7a0e4317d0fa4ba4c4c0113bdcfea8526" in playbook
     assert "redless_live_smoke: true" not in playbook
 
 
@@ -130,3 +130,19 @@ def test_redless_uninstall_preserves_data_by_default():
     assert "redless_home" not in normal_remove
     assert "redless_log_path" not in normal_remove
     assert "when: redless_purge_data | bool" in absent_block
+
+
+def test_redless_mcp_deployment_is_pinned_and_private():
+    role = ROOT / "ansible/roles/redless"
+    tasks = (role / "tasks/mcp.yml").read_text()
+    defaults = (role / "defaults/main.yml").read_text()
+    unit = (role / "templates/mcp.service.j2").read_text()
+    main = (role / "tasks/main.yml").read_text()
+    assert "redless_mcp_bind: 127.0.0.1" in defaults
+    assert "gateway.token" in tasks and "research.token" in tasks
+    assert "creates:" in tasks and "no_log: true" in tasks
+    assert "TimeoutStopSec=infinity" in unit
+    assert "User={{ redless_user }}" in unit
+    assert "mcp-stop.yml" in main
+    assert "mcp_web_search" in tasks and "mcp_current_time" in tasks
+    assert "[mcp,research]" in main

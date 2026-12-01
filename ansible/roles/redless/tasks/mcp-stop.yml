@@ -1,0 +1,14 @@
+---
+- name: Inspect installed queue service units
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ item }}.service"
+  loop: [redless-mcp, redless-worker, redless-research]
+  register: redless_mcp_existing_units
+
+- name: Stop accepting new jobs, drain worker, then stop research
+  ansible.builtin.systemd_service:
+    name: "{{ item.item }}.service"
+    state: stopped
+    enabled: false
+  loop: "{{ redless_mcp_existing_units.results }}"
+  when: item.stat.exists

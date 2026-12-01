@@ -1,0 +1,174 @@
+---
+- name: Validate MCP settings
+  ansible.builtin.assert:
+    that:
+      - redless_mcp_bind is match('^[0-9.]+$')
+      - redless_mcp_port | int >= 1024
+      - redless_mcp_port | int <= 65535
+      - redless_research_port | int >= 1024
+      - redless_research_port | int <= 65535
+      - redless_mcp_port | int != redless_research_port | int
+      - redless_timezone is match('^[A-Za-z0-9_+/-]+$')
+      - redless_cancel_verify_idle_timeout_seconds | float >= 0
+      - redless_cancel_verify_idle_timeout_seconds | float <= 300
+
+- name: Create private queue and credential directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: '0700'
+    state: directory
+  loop:
+    - {path: "{{ redless_mcp_state_path }}", owner: "{{ redless_user }}", group: "{{ redless_group }}"}
+    - {path: "{{ redless_mcp_secret_path }}", owner: root, group: root}
+
+- name: Generate persistent independent bearer credentials only if absent
+  ansible.builtin.shell: |
+    set -eu
+    umask 077
+    python3 -c 'import secrets; print(secrets.token_hex(32))' > {{ (redless_mcp_secret_path ~ '/' ~ item) | quote }}
+  args:
+    creates: "{{ redless_mcp_secret_path }}/{{ item }}"
+  loop: [gateway.token, research.token]
+  no_log: true
+
+- name: Read persistent credentials
+  ansible.builtin.slurp:
+    src: "{{ redless_mcp_secret_path }}/{{ item }}.token"
+  loop: [gateway, research]
+  register: redless_mcp_tokens
+  no_log: true
+
+- name: Validate stored credentials
+  ansible.builtin.assert:
+    that:
+      - (item.content | b64decode | trim) is match('^[a-f0-9]{64}$')
+  loop: "{{ redless_mcp_tokens.results }}"
+  no_log: true
+
+- name: Install separate service environment files
+  ansible.builtin.copy:
+    dest: "{{ redless_mcp_secret_path }}/{{ item.name }}.env"
+    owner: root
+    group: root
+    mode: '0600'
+    content: "{{ item.content }}"
+  loop:
+    - name: gateway
+      content: |
+        REDLESS_MCP_TOKENS='{{ { (redless_mcp_tokens.results[0].content | b64decode | trim): 'team' } | to_json }}'
+    - name: research
+      content: |
+        REDLESS_RESEARCH_TOKEN={{ redless_mcp_tokens.results[1].content | b64decode | trim }}
+  register: redless_mcp_env
+  no_log: true
+
+- name: Install administrator-owned queue configuration
+  ansible.builtin.copy:
+    dest: "{{ redless_mcp_secret_path }}/config.json"
+    owner: root
+    group: root
+    mode: '0644'
+    content: >-
+      {{ {
+        'database': redless_mcp_state_path ~ '/jobs.db',
+        'workspace_root': redless_mcp_state_path ~ '/runs',
+        'timezone': redless_timezone,
+        'profiles': {
+          'research': {'lane': 'cpu', 'model_profile': 'slow_local.yaml',
+                       'allowed_tools': ['mcp_web_search', 'mcp_current_time'],
+                       'description': 'Read-only public research and reasoning'},
+          'coding': {'lane': 'cpu', 'model_profile': 'slow_local.yaml',
+                     'allowed_tools': ['bash', 'read_text', 'replace_text', 'create_text'],
+                     'description': 'Trusted coding in a fresh workspace'}
+        },
+        'clients': {'team': ['research', 'coding']},
+        'external_tools': {
+          'mcp_web_search': {'url': 'http://127.0.0.1:' ~ redless_research_port ~ '/mcp',
+                             'remote_name': 'search_web', 'token_env': 'REDLESS_RESEARCH_TOKEN',
+                             'timeout_seconds': 45, 'max_output_chars': 18000},
+          'mcp_current_time': {'url': 'http://127.0.0.1:' ~ redless_research_port ~ '/mcp',
+                               'remote_name': 'get_current_time', 'token_env': 'REDLESS_RESEARCH_TOKEN'}
+        }
+      } | to_nice_json }}
+  register: redless_mcp_config
+
+- name: Make nonsecret configuration readable by worker without exposing credentials
+  ansible.builtin.file:
+    path: "{{ redless_mcp_secret_path }}"
+    owner: root
+    group: "{{ redless_group }}"
+    mode: '0710'
+    state: directory
+
+- name: Verify queue configuration and optional package imports
+  ansible.builtin.command:
+    argv:
+      - /opt/aggregare/venvs/redless/bin/python
+      - -c
+      - "import ddgs, fastmcp, hoogetzwutnext; from pathlib import Path; from redless.job_api.config import load_settings; load_settings(Path('{{ redless_mcp_secret_path }}/config.json'))"
+  become_user: "{{ redless_user }}"
+  changed_when: false
+
+- name: Install systemd units
+  ansible.builtin.template:
+    src: mcp.service.j2
+    dest: "/etc/systemd/system/{{ item.name }}.service"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - name: redless-research
+      env: research
+      command: "redless-research-mcp --port {{ redless_research_port }} --timezone {{ redless_timezone }}"
+    - name: redless-worker
+      env: research
+      command: "redless-worker --config {{ redless_mcp_secret_path }}/config.json --lane cpu --worker-id cpu-1"
+    - name: redless-mcp
+      env: gateway
+      command: "redless-mcp --config {{ redless_mcp_secret_path }}/config.json --transport http --host {{ redless_mcp_bind }} --port {{ redless_mcp_port }}"
+  register: redless_mcp_units
+
+- name: Drain and restart services only when their managed configuration changed
+  ansible.builtin.include_tasks: mcp-stop.yml
+  when: redless_mcp_units.changed or redless_mcp_env.changed or redless_mcp_config.changed or redless_worker_profile.changed
+
+- name: Enable research, worker and gateway
+  ansible.builtin.systemd_service:
+    name: "{{ item }}.service"
+    daemon_reload: true
+    state: started
+    enabled: true
+  loop: [redless-research, redless-worker, redless-mcp]
+
+- name: Verify listening services
+  ansible.builtin.wait_for:
+    host: "{{ item.host }}"
+    port: "{{ item.port }}"
+    timeout: 30
+  loop:
+    - {host: '127.0.0.1', port: "{{ redless_research_port }}"}
+    - {host: "{{ '127.0.0.1' if redless_mcp_bind == '0.0.0.0' else redless_mcp_bind }}", port: "{{ redless_mcp_port }}"}
+
+- name: Verify authenticated tool discovery without launching inference
+  ansible.builtin.command:
+    argv:
+      - /opt/aggregare/venvs/redless/bin/python
+      - -c
+      - |
+        import asyncio, os
+        from fastmcp import Client
+        async def check():
+            for url, key, expected in [
+                ("http://127.0.0.1:{{ redless_research_port }}/mcp", "RESEARCH_TOKEN", {"search_web", "get_current_time"}),
+                ("http://{{ '127.0.0.1' if redless_mcp_bind == '0.0.0.0' else redless_mcp_bind }}:{{ redless_mcp_port }}/mcp", "GATEWAY_TOKEN", {"submit_task", "cancel_task", "list_profiles"}),
+            ]:
+                async with Client(url, auth=os.environ[key], timeout=10) as client:
+                    assert expected <= {tool.name for tool in await client.list_tools()}
+        asyncio.run(check())
+  environment:
+    RESEARCH_TOKEN: "{{ redless_mcp_tokens.results[1].content | b64decode | trim }}"
+    GATEWAY_TOKEN: "{{ redless_mcp_tokens.results[0].content | b64decode | trim }}"
+  changed_when: false
+  no_log: true

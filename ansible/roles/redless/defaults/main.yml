@@ -6,8 +6,8 @@ redless_user: redless
 redless_group: redless
 redless_home: /var/lib/redless
 redless_source: https://github.com/azwarners/Redless.git
-redless_ref: 173171cc5018d1b2c3648780cc0f87ebce4bd588
-redless_version: source-173171c
+redless_ref: e2c255a7a0e4317d0fa4ba4c4c0113bdcfea8526
+redless_version: source-e2c255a
 redless_upstream_config_path: /etc/aggregare/ysparr-upstream.json
 redless_coding_base_url: "{{ ysparr_coding_base_url | default('') }}"
 redless_coding_model: "{{ ysparr_coding_model | default('') }}"
@@ -25,3 +25,14 @@ redless_log_path: /var/log/redless
 # configured human users share redless for result read access, so this must
 # not be stored in a group-readable path.
 redless_config_path: "{{ redless_home }}/.config"
+
+# Queue services are installed with Redless. Expose the gateway only explicitly.
+redless_mcp_enabled: true
+redless_mcp_bind: 127.0.0.1
+redless_mcp_port: 8765
+redless_research_port: 8766
+redless_timezone: UTC
+redless_mcp_state_path: "{{ redless_home }}/mcp"
+redless_mcp_secret_path: /etc/aggregare/redless-mcp
+# Enable only on an exclusive, non-resumable llama-server with /slots enabled.
+redless_cancel_verify_idle_timeout_seconds: 0

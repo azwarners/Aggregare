@@ -8,7 +8,7 @@
     "name": "Aggregare / Redless",
     "upstream": "https://github.com/azwarners/Redless"
   },
-  "version": "source-173171c",
+  "version": "source-e2c255a",
   "status": "experimental",
   "install_methods": [
     "native-python-cli"
@@ -28,7 +28,7 @@
       "method": "native-python-cli",
       "backend": "ansible",
       "entry_point": "ansible/playbooks/redless.yml",
-      "reference": "16bb8dd2d68582a55394075dfb7fbf5bb2924385",
+      "reference": "e2c255a7a0e4317d0fa4ba4c4c0113bdcfea8526",
       "requirements": [
         "system:git",
         "system:python3",
@@ -96,7 +96,9 @@
     "ysparr-coding-target"
   ],
   "authentication": {
-    "methods": ["none"],
+    "methods": [
+      "none"
+    ],
     "bootstrap": {
       "mode": "none",
       "idempotent": true,

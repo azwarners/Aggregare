@@ -19,6 +19,9 @@
         state: stopped
         enabled: false
       failed_when: false
+    - name: Stop queue services before removing installation
+      ansible.builtin.include_tasks: mcp-stop.yml
+
     - name: Remove Redless application installation
       ansible.builtin.file:
         path: "{{ item }}"
@@ -27,6 +30,9 @@
         - /opt/aggregare/redless
         - /opt/aggregare/venvs/redless
         - /etc/systemd/system/redless.service
+        - /etc/systemd/system/redless-mcp.service
+        - /etc/systemd/system/redless-worker.service
+        - /etc/systemd/system/redless-research.service
         - /usr/local/bin/redless-machine
         - /usr/local/bin/aggregare-redless-task
         - /usr/local/bin/aggRedless
@@ -44,6 +50,7 @@
       loop:
         - "{{ redless_home }}"
         - "{{ redless_log_path }}"
+        - "{{ redless_mcp_secret_path }}"
       when: redless_purge_data | bool
     - name: Remove the Redless account without affecting its group members
       ansible.builtin.user:
@@ -227,6 +234,18 @@
       loop: ["{{ redless_workspace_path }}", "{{ redless_run_path }}", "{{ redless_log_path }}"]
       changed_when: false
 
+    - name: Inspect installed Redless revision before modifying executable code
+      ansible.builtin.command:
+        argv: [git, -C, /opt/aggregare/redless, rev-parse, HEAD]
+      register: redless_installed_revision
+      failed_when: false
+      changed_when: false
+      check_mode: false
+
+    - name: Drain queue services before changing executable code
+      ansible.builtin.include_tasks: mcp-stop.yml
+      when: redless_installed_revision.stdout | default('') != redless_ref or not redless_mcp_enabled | bool
+
     - name: Install Redless from its pinned compatible revision
       ansible.builtin.include_role:
         name: python_app
@@ -237,6 +256,7 @@
         python_app_ref: "{{ redless_ref }}"
         python_app_module: minisweagent
         python_app_service_enabled: false
+        python_app_pip_packages: ['/opt/aggregare/redless[mcp,research]']
 
     - name: Install the persistent Redless coding-model profile
       ansible.builtin.copy:
@@ -263,10 +283,13 @@
             connect_timeout_seconds: 30
             model_timeout_seconds: 0
             max_retries: 0
+            cancel_verify_idle_timeout_seconds: {{ redless_cancel_verify_idle_timeout_seconds }}
             model_kwargs:
               api_base: {{ redless_coding_api_base | to_json }}
               api_key: llama.cpp-placeholder
             model_name: {{ redless_coding_model_effective | to_json }}
+
+      register: redless_worker_profile
 
     - name: Install the bounded Redless live-smoke profile
       ansible.builtin.copy:
@@ -534,6 +557,10 @@
       ansible.builtin.set_fact:
         redless_live_verification: passed
       when: redless_live_smoke | bool
+
+    - name: Configure Redless queue and MCP services
+      ansible.builtin.include_tasks: mcp.yml
+      when: redless_mcp_enabled | bool
 
     - name: Write Redless deployment status
       ansible.builtin.copy:

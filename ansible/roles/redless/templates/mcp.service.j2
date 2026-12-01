@@ -1,0 +1,33 @@
+[Unit]
+Description=Aggregare {{ item.name }}
+After=network-online.target
+Wants=network-online.target
+{% if item.name == 'redless-worker' %}
+After=redless-research.service
+Wants=redless-research.service
+{% endif %}
+{% if item.name == 'redless-mcp' %}
+After=redless-worker.service
+Wants=redless-worker.service
+{% endif %}
+
+[Service]
+Type=simple
+User={{ redless_user }}
+Group={{ redless_group }}
+WorkingDirectory={{ redless_home }}
+Environment=HOME={{ redless_home }}
+Environment=MSWEA_CONFIG_DIR={{ redless_config_path }}
+EnvironmentFile={{ redless_mcp_secret_path }}/{{ item.env }}.env
+ExecStart=/opt/aggregare/venvs/redless/bin/{{ item.command }}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+UMask=0077
+{% if item.name == 'redless-worker' %}
+# Never kill an active worker merely because inference is slow.
+TimeoutStopSec=infinity
+{% endif %}
+
+[Install]
+WantedBy=multi-user.target
