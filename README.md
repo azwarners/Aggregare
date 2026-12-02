@@ -1,5 +1,29 @@
 # Aggregare
 
+## Vision and Philosophy
+
+Aggregare composes independently useful applications and infrastructure tools into a coherent, self-hosted environment for human and intelligent-agent collaboration.
+
+Its architectural philosophy draws upon established enterprise systems administration practices:
+
+**Disposable compute. Durable state. Declarative configuration.**
+
+Aggregare aims to make its deployments replaceable rather than precious. Rebuilding, upgrading, recovering, or migrating a host should not require reconstructing the user's applications, configuration, data, or accumulated knowledge.
+
+### Foundational Principles
+
+- **Reproducible infrastructure:** Provision and configure systems through declarative automation rather than undocumented manual intervention.
+- **Portable application state:** Separate persistent application data and configuration from replaceable operating systems and application installations.
+- **Composition over reinvention:** Integrate mature, independently useful applications rather than unnecessarily duplicating their capabilities.
+- **Human-agent collaboration:** Provide shared environments, workspaces, and capabilities accessible to both people and authorized intelligent agents.
+- **Local ownership:** Preserve control over infrastructure, computation, configuration, and data.
+- **Incremental evolution:** Deliver useful capabilities progressively without introducing unnecessary architectural complexity.
+- **Operational resilience:** Design for recovery, migration, upgrades, and hardware replacement from the beginning.
+
+The long-term objective is an environment in which an administrator can provision a new host, reconnect persistent storage, apply Aggregare's configuration, and resume operations without losing application state or accumulated knowledge.
+
+Infrastructure should be replaceable. The work performed upon it should endure.
+
 ## Implemented features and boundaries
 
 **Available today:** Ubuntu Server/Ansible-oriented installation scaffolding; a default bundle with Open WebUI, Ysparr, Apmatia, Redless, Memos, HabitSync, Vikunja, OpenIPE, Sidecaravan shared team memory, and Ladcemas-Lite; published Apmatia starter-agent discovery through Ysparr; documented application and composition contracts; a selectable identity provider (`kanidm`, `external_oidc`, or `none`), with pinned Kanidm service deployment and persisted endpoint settings; identity requirement inspection via `./tools/aggregare-auth`; and tests covering configuration and contracts.
