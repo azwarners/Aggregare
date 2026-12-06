@@ -1,5 +1,16 @@
 # Aggregare
 
+## Architecture snapshot — 2026-12-06
+
+Declarative Ansible composition of independently useful self-hosted services. Disposable compute, durable state, declarative configuration. Aggregare installs/configures integrations; it is not the agent runtime, memory store or scheduler.
+
+**Current state:** Chat bundle (Open WebUI, Ysparr, Apmatia), starter catalog, identity deployment and Redless task tooling have existing implementation evidence; full factory and newer integrations remain open or require verification.
+
+**Direction:** Finish factory integration (#94–#98), then credential isolation (#99); preserve post-vacation gate on operating partner (#100). Evaluate declarative CMM/Supergateway, wiki, shared Filex workspace, backup/recovery, monitoring (#78–#80) and independently useful capabilities. Long-term move scheduling/run ownership to appropriate services rather than growing Ansible into a runtime.
+
+See [ROADMAP.md](ROADMAP.md) and [GitHub Issues](https://github.com/azwarners/Aggregare/issues). The snapshot distinguishes current capabilities from plans; it is not a release or deployment verification.
+
+
 ## Vision and Philosophy
 
 Aggregare composes independently useful applications and infrastructure tools into a coherent, self-hosted environment for human and intelligent-agent collaboration.
