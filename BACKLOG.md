@@ -17,3 +17,7 @@ Capture improvement ideas and deployment friction here without interrupting curr
 - [ ] **Automate DNS discovery and guide or provision local name resolution.** (2026-12-12)
   - Discover existing resolvers, search domains, and host addresses; validate the selected identity hostname immediately and explain failures with actionable retry instructions.
   - Support authorized integration with existing DNS infrastructure where feasible; otherwise offer an optional managed DNS service and client configuration guidance. Investigate existing solutions before implementing; do not silently take over network DNS.
+
+- [ ] **Persist and restore all installer answers across interrupted installations.** (2026-12-12)
+  - Observed: rerunning `install.sh` after a deployment failure prompts again for identity FQDN/origin, chat model, coding endpoint URL, and coding model because these values are only recovered from completed deployment configuration.
+  - Save validated answers to protected installer progress as they are collected, restore them on retry, and preserve explicit override and reset behavior. Test interrupted first-install recovery before the identity and application configurations exist.
