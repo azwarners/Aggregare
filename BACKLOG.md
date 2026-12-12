@@ -13,3 +13,7 @@ Capture improvement ideas and deployment friction here without interrupting curr
 
 - [ ] **Correct misleading Ansible controller terminology in installer prompts.** (2026-12-12)
   - Refer to the local target host when requesting certificate and key paths, consistent with the current local installation architecture. Future distributed inference and client nodes are a separate design concern.
+
+- [ ] **Automate DNS discovery and guide or provision local name resolution.** (2026-12-12)
+  - Discover existing resolvers, search domains, and host addresses; validate the selected identity hostname immediately and explain failures with actionable retry instructions.
+  - Support authorized integration with existing DNS infrastructure where feasible; otherwise offer an optional managed DNS service and client configuration guidance. Investigate existing solutions before implementing; do not silently take over network DNS.
