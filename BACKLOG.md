@@ -21,3 +21,9 @@ Capture improvement ideas and deployment friction here without interrupting curr
 - [ ] **Persist and restore all installer answers across interrupted installations.** (2026-12-12)
   - Observed: rerunning `install.sh` after a deployment failure prompts again for identity FQDN/origin, chat model, coding endpoint URL, and coding model because these values are only recovered from completed deployment configuration.
   - Save validated answers to protected installer progress as they are collected, restore them on retry, and preserve explicit override and reset behavior. Test interrupted first-install recovery before the identity and application configurations exist.
+
+## Open WebUI configuration
+
+- [ ] **Replace mandatory chat-only hardening with configurable Open WebUI capabilities.** (2026-12-12)
+  - `ansible/playbooks/open-webui.yml` disables plugins, direct integrations/connections, code execution/interpreter, memories, subagents, automations, web search, image generation, and built-in tools; it also reapplies persisted chat-only model defaults via `tools/aggregare-open-webui-chat-only`.
+  - Allow administrators to enable desired tools, plugins and integrations explicitly, with sensible secure defaults and least privilege. Ensure reapplication preserves authorized capability settings rather than resetting them to chat-only; verify existing model/tool assignments and durable data are preserved.
