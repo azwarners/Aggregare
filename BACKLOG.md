@@ -27,3 +27,9 @@ Capture improvement ideas and deployment friction here without interrupting curr
 - [ ] **Replace mandatory chat-only hardening with configurable Open WebUI capabilities.** (2026-12-12)
   - `ansible/playbooks/open-webui.yml` disables plugins, direct integrations/connections, code execution/interpreter, memories, subagents, automations, web search, image generation, and built-in tools; it also reapplies persisted chat-only model defaults via `tools/aggregare-open-webui-chat-only`.
   - Allow administrators to enable desired tools, plugins and integrations explicitly, with sensible secure defaults and least privilege. Ensure reapplication preserves authorized capability settings rather than resetting them to chat-only; verify existing model/tool assignments and durable data are preserved.
+
+## Engineering integrations
+
+- [ ] **Integrate Codebase Memory MCP (CMM) into Aggregare deployment.** (2026-12-12)
+  - Support reuse of an existing CMM service or optional declarative deployment, including configurable repository roots, persistent indexes, endpoint configuration, and index refresh guidance.
+  - Provide authorized CMM access to Open WebUI agents and Redless execution profiles independently; verify indexed repository lookup works and that Redless can use it to reduce unnecessary source ingestion. Preserve workspace-specific correctness and avoid exposing unrestricted repository access.
